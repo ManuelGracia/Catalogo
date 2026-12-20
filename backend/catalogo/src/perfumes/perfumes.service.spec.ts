@@ -252,7 +252,7 @@ describe('PerfumesService', () => {
       repoMock.findOneBy.mockResolvedValue(null);
 
       await expect(service.remove(999)).rejects.toThrow(NotFoundException);
-      expect(repoMock.softDelete).not.toHaveBeenCalled();
+      expect(repoMock.softDelete).not.toHaveBeenCalled(); 
     });
   });
 });
