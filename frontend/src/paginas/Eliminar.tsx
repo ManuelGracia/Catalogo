@@ -1,48 +1,33 @@
-import { useEffect, useState } from 'react';
-import { PerfumeCard } from '../componentes/PerfumeCard';
+import { useState } from 'react';
 import { BarraBusqueda } from '../componentes/BarraBusqueda';
-import { deletePerfume, getPerfumes } from '../services/api';
+import { Paginacion } from '../componentes/Paginacion';
+import { PerfumeCard } from '../componentes/PerfumeCard';
+import { usePerfumes } from '../hooks/usePerfumes';
+import { deletePerfume } from '../services/api';
 import type { Perfume } from '../types/perfume';
 
+const ITEMS_POR_PAGINA = 12;
+
 export function Eliminar() {
-  const [perfumes, setPerfumes] = useState<Perfume[]>([]);
-  const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [busqueda, setBusqueda] = useState('');
+  const [page, setPage] = useState(1);
   const [aviso, setAviso] = useState<string | null>(null);
   const [eliminandoId, setEliminandoId] = useState<number | null>(null);
-  const [busqueda, setBusqueda] = useState('');
 
-  useEffect(() => {
-    let cancelado = false;
+  const { perfumes, meta, cargando, error, setError, recargar } = usePerfumes({
+    page,
+    limit: ITEMS_POR_PAGINA,
+    search: busqueda,
+  });
 
-    getPerfumes()
-      .then((data) => {
-        if (!cancelado) {
-          setPerfumes(data);
-          setError(null);
-        }
-      })
-      .catch((err: unknown) => {
-        if (!cancelado) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : 'No se pudo cargar el catálogo.',
-          );
-        }
-      })
-      .finally(() => {
-        if (!cancelado) setCargando(false);
-      });
-
-    return () => {
-      cancelado = true;
-    };
-  }, []);
+  function handleSearchChange(value: string) {
+    setBusqueda(value);
+    setPage(1);
+  }
 
   async function handleDelete(perfume: Perfume) {
     const confirmado = window.confirm(
-      `¿Eliminar "${perfume.nombre}" de ${perfume.marca}? Esta acción no se puede deshacer.`,
+      `¿Eliminar "${perfume.nombre}" de ${perfume.marca} del catálogo? El registro se conservará en la base de datos (borrado lógico).`,
     );
     if (!confirmado) return;
 
@@ -52,8 +37,12 @@ export function Eliminar() {
 
     try {
       await deletePerfume(perfume.id);
-      setPerfumes((prev) => prev.filter((p) => p.id !== perfume.id));
-      setAviso(`Se eliminó "${perfume.nombre}" del catálogo.`);
+      setAviso(`Se dio de baja "${perfume.nombre}" del catálogo.`);
+      if (perfumes.length === 1 && page > 1) {
+        setPage(page - 1);
+      } else {
+        recargar();
+      }
     } catch (err: unknown) {
       setError(
         err instanceof Error ? err.message : 'No se pudo eliminar el perfume.',
@@ -63,19 +52,14 @@ export function Eliminar() {
     }
   }
 
-  const query = busqueda.trim().toLowerCase();
-  const filtrados = perfumes.filter(
-    (p) =>
-      p.nombre.toLowerCase().includes(query) ||
-      p.marca.toLowerCase().includes(query),
-  );
+  const totalCatalogo = meta.disponibles + meta.agotados;
 
   return (
     <section>
       <div className="page-heading">
         <h1>Eliminar perfume</h1>
         <p className="stats">
-          Selecciona una fragancia para quitarla permanentemente del catálogo.
+          Da de baja una fragancia del catálogo (se aplica borrado lógico).
         </p>
       </div>
 
@@ -87,22 +71,22 @@ export function Eliminar() {
       )}
 
       <div className="controls-bar">
-        <BarraBusqueda value={busqueda} onChange={setBusqueda} />
+        <BarraBusqueda value={busqueda} onChange={handleSearchChange} />
       </div>
 
       {cargando ? (
         <p className="state-message">Cargando fragancias...</p>
-      ) : filtrados.length === 0 ? (
+      ) : perfumes.length === 0 ? (
         <div className="empty-state">
           <p>
-            {perfumes.length === 0
+            {totalCatalogo === 0
               ? 'No hay perfumes para eliminar.'
               : 'No se encontraron perfumes con esa búsqueda.'}
           </p>
         </div>
       ) : (
         <div className="grid">
-          {filtrados.map((perfume) => (
+          {perfumes.map((perfume) => (
             <PerfumeCard
               key={perfume.id}
               perfume={perfume}
@@ -119,6 +103,10 @@ export function Eliminar() {
             />
           ))}
         </div>
+      )}
+
+      {!cargando && !error && (
+        <Paginacion meta={meta} onPageChange={setPage} />
       )}
     </section>
   );

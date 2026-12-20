@@ -1,57 +1,35 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { PerfumeCard } from '../componentes/PerfumeCard';
 import { BarraBusqueda } from '../componentes/BarraBusqueda';
-import { getPerfumes } from '../services/api';
-import type { Perfume } from '../types/perfume';
+import { Paginacion } from '../componentes/Paginacion';
+import { PerfumeCard } from '../componentes/PerfumeCard';
+import { usePerfumes } from '../hooks/usePerfumes';
 
 interface LocationState {
   aviso?: string;
 }
 
+const ITEMS_POR_PAGINA = 12;
+
 export function EditarLista() {
   const location = useLocation();
   const aviso = (location.state as LocationState | null)?.aviso ?? null;
 
-  const [perfumes, setPerfumes] = useState<Perfume[]>([]);
-  const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [busqueda, setBusqueda] = useState('');
+  const [page, setPage] = useState(1);
 
-  useEffect(() => {
-    let cancelado = false;
+  const { perfumes, meta, cargando, error } = usePerfumes({
+    page,
+    limit: ITEMS_POR_PAGINA,
+    search: busqueda,
+  });
 
-    getPerfumes()
-      .then((data) => {
-        if (!cancelado) {
-          setPerfumes(data);
-          setError(null);
-        }
-      })
-      .catch((err: unknown) => {
-        if (!cancelado) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : 'No se pudo cargar el catálogo.',
-          );
-        }
-      })
-      .finally(() => {
-        if (!cancelado) setCargando(false);
-      });
+  function handleSearchChange(value: string) {
+    setBusqueda(value);
+    setPage(1);
+  }
 
-    return () => {
-      cancelado = true;
-    };
-  }, []);
-
-  const query = busqueda.trim().toLowerCase();
-  const filtrados = perfumes.filter(
-    (p) =>
-      p.nombre.toLowerCase().includes(query) ||
-      p.marca.toLowerCase().includes(query),
-  );
+  const totalCatalogo = meta.disponibles + meta.agotados;
 
   return (
     <section>
@@ -63,7 +41,7 @@ export function EditarLista() {
       {aviso && <div className="banner-success">{aviso}</div>}
 
       <div className="controls-bar">
-        <BarraBusqueda value={busqueda} onChange={setBusqueda} />
+        <BarraBusqueda value={busqueda} onChange={handleSearchChange} />
       </div>
 
       {error && (
@@ -74,17 +52,17 @@ export function EditarLista() {
 
       {cargando ? (
         <p className="state-message">Cargando fragancias...</p>
-      ) : filtrados.length === 0 ? (
+      ) : perfumes.length === 0 ? (
         <div className="empty-state">
           <p>
-            {perfumes.length === 0
+            {totalCatalogo === 0
               ? 'No hay perfumes para editar todavía.'
               : 'No se encontraron perfumes con esa búsqueda.'}
           </p>
         </div>
       ) : (
         <div className="grid">
-          {filtrados.map((perfume) => (
+          {perfumes.map((perfume) => (
             <PerfumeCard
               key={perfume.id}
               perfume={perfume}
@@ -99,6 +77,10 @@ export function EditarLista() {
             />
           ))}
         </div>
+      )}
+
+      {!cargando && !error && (
+        <Paginacion meta={meta} onPageChange={setPage} />
       )}
     </section>
   );

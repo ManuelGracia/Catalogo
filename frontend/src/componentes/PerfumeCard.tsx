@@ -6,8 +6,8 @@ interface PerfumeCardProps {
   actions?: ReactNode;
 }
 
-function formatPrice(value: number | string): string {
-  return `$${Number(value).toLocaleString('es-MX', {
+function formatPrice(value: number): string {
+  return `$${value.toLocaleString('es-MX', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;

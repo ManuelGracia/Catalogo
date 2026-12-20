@@ -1,106 +1,74 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { PerfumeCard } from '../componentes/PerfumeCard';
 import { BarraBusqueda } from '../componentes/BarraBusqueda';
-import { getPerfumes } from '../services/api';
-import type { Perfume } from '../types/perfume';
-
-type SortOption = 'default' | 'precio-asc' | 'precio-desc' | 'marca-asc';
-type StockFilter = 'all' | 'available' | 'unavailable';
+import { Paginacion } from '../componentes/Paginacion';
+import { PerfumeCard } from '../componentes/PerfumeCard';
+import { usePerfumes } from '../hooks/usePerfumes';
+import { API_BASE_URL } from '../services/api';
+import type { SortOption, StockFilter } from '../types/perfume';
 
 interface LocationState {
   aviso?: string;
 }
 
-function sortPerfumes(lista: Perfume[], sortBy: SortOption): Perfume[] {
-  const copy = [...lista];
-
-  if (sortBy === 'precio-asc') {
-    copy.sort((a, b) => Number(a.precio) - Number(b.precio));
-  } else if (sortBy === 'precio-desc') {
-    copy.sort((a, b) => Number(b.precio) - Number(a.precio));
-  } else if (sortBy === 'marca-asc') {
-    copy.sort(
-      (a, b) =>
-        a.marca.localeCompare(b.marca, 'es', { sensitivity: 'base' }) ||
-        a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }),
-    );
-  }
-
-  return copy;
-}
+const ITEMS_POR_PAGINA = 6;
 
 export function Catalogo() {
   const location = useLocation();
   const aviso = (location.state as LocationState | null)?.aviso ?? null;
 
-  const [perfumes, setPerfumes] = useState<Perfume[]>([]);
-  const [cargando, setCargando] = useState(true);
-  const [errorConexion, setErrorConexion] = useState<string | null>(null);
-
   const [busqueda, setBusqueda] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('default');
   const [filtroStock, setFiltroStock] = useState<StockFilter>('all');
   const [groupByStock, setGroupByStock] = useState(false);
+  const [page, setPage] = useState(1);
 
-  useEffect(() => {
-    let cancelado = false;
-
-    getPerfumes()
-      .then((data) => {
-        if (!cancelado) {
-          setPerfumes(data);
-          setErrorConexion(null);
-        }
-      })
-      .catch((err: unknown) => {
-        if (!cancelado) {
-          setErrorConexion(
-            err instanceof Error
-              ? err.message
-              : 'No se pudo conectar con el servidor.',
-          );
-        }
-      })
-      .finally(() => {
-        if (!cancelado) setCargando(false);
-      });
-
-    return () => {
-      cancelado = true;
-    };
-  }, []);
-
-  const query = busqueda.trim().toLowerCase();
-  const filtrados = perfumes.filter((p) => {
-    const matchBusqueda =
-      p.nombre.toLowerCase().includes(query) ||
-      p.marca.toLowerCase().includes(query);
-    if (!matchBusqueda) return false;
-
-    if (filtroStock === 'available') return p.en_stock;
-    if (filtroStock === 'unavailable') return !p.en_stock;
-    return true;
+  const {
+    perfumes,
+    meta,
+    cargando,
+    error: errorConexion,
+  } = usePerfumes({
+    page,
+    limit: ITEMS_POR_PAGINA,
+    search: busqueda,
+    stock: filtroStock,
+    sortBy,
   });
 
-  const ordenados = sortPerfumes(filtrados, sortBy);
-  const StockCount = perfumes.filter((p) => p.en_stock).length;
-  const listaDisponibles = ordenados.filter((p) => p.en_stock);
-  const listaAgotados = ordenados.filter((p) => !p.en_stock);
+  const totalCatalogo = meta.disponibles + meta.agotados;
+  const hayFiltrosActivos = busqueda.trim() !== '' || filtroStock !== 'all';
+  const listaDisponibles = perfumes.filter((p) => p.en_stock);
+  const listaAgotados = perfumes.filter((p) => !p.en_stock);
+
+  function handleSearchChange(value: string) {
+    setBusqueda(value);
+    setPage(1);
+  }
+
+  function handleSortChange(value: SortOption) {
+    setSortBy(value);
+    setPage(1);
+  }
+
+  function handleStockChange(value: StockFilter) {
+    setFiltroStock(value);
+    setPage(1);
+  }
 
   return (
     <section>
       {aviso && <div className="banner-success">{aviso}</div>}
 
       <div className="controls-bar">
-        <BarraBusqueda value={busqueda} onChange={setBusqueda} />
+        <BarraBusqueda value={busqueda} onChange={handleSearchChange} />
 
         <div className="filters-group">
           <label className="control-field">
             <span>Ordenar por</span>
             <select
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as SortOption)}
+              onChange={(e) => handleSortChange(e.target.value as SortOption)}
             >
               <option value="default">Orden original</option>
               <option value="precio-asc">Precio: menor a mayor</option>
@@ -113,7 +81,7 @@ export function Catalogo() {
             <span>Disponibilidad</span>
             <select
               value={filtroStock}
-              onChange={(e) => setFiltroStock(e.target.value as StockFilter)}
+              onChange={(e) => handleStockChange(e.target.value as StockFilter)}
             >
               <option value="all">Todos</option>
               <option value="available">Solo disponibles</option>
@@ -131,7 +99,7 @@ export function Catalogo() {
               checked={groupByStock}
               onChange={(e) => setGroupByStock(e.target.checked)}
             />
-            <span>Separar disponibles y agotados</span>
+            <span>Separar disponibles y agotados (en esta página)</span>
           </label>
         ) : (
           <span />
@@ -139,8 +107,8 @@ export function Catalogo() {
 
         {!cargando && !errorConexion && (
           <p className="stats-inline">
-            {perfumes.length} fragancias · {StockCount} disponibles ·{' '}
-            {perfumes.length - StockCount} agotadas
+            {totalCatalogo} fragancias · {meta.disponibles} disponibles ·{' '}
+            {meta.agotados} agotadas
           </p>
         )}
       </div>
@@ -148,21 +116,21 @@ export function Catalogo() {
       {errorConexion && (
         <div className="banner-error">
           <strong>Error de conexión:</strong> {errorConexion}. Verifica que tu
-          backend en NestJS esté corriendo en <code>http://localhost:3000</code>{' '}
-          con CORS habilitado.
+          backend en NestJS esté corriendo en <code>{API_BASE_URL}</code> con
+          CORS habilitado.
         </div>
       )}
 
       {cargando ? (
         <p className="state-message">Cargando fragancias...</p>
-      ) : ordenados.length === 0 ? (
+      ) : perfumes.length === 0 ? (
         <div className="empty-state">
           <p>
-            {perfumes.length === 0
+            {totalCatalogo === 0 && !hayFiltrosActivos
               ? 'Tu catálogo todavía está vacío.'
               : 'No se encontraron perfumes con esos filtros.'}
           </p>
-          {perfumes.length === 0 && (
+          {totalCatalogo === 0 && !hayFiltrosActivos && (
             <Link to="/agregar" className="btn-secondary btn-link">
               Agregar el primero
             </Link>
@@ -176,7 +144,7 @@ export function Catalogo() {
             </h2>
             {listaDisponibles.length === 0 ? (
               <p className="section-empty">
-                No hay perfumes disponibles con esta búsqueda.
+                No hay perfumes disponibles en esta página.
               </p>
             ) : (
               <div className="grid">
@@ -193,7 +161,7 @@ export function Catalogo() {
             </h2>
             {listaAgotados.length === 0 ? (
               <p className="section-empty">
-                No hay perfumes agotados con esta búsqueda.
+                No hay perfumes agotados en esta página.
               </p>
             ) : (
               <div className="grid">
@@ -206,10 +174,14 @@ export function Catalogo() {
         </div>
       ) : (
         <div className="grid">
-          {ordenados.map((perfume) => (
+          {perfumes.map((perfume) => (
             <PerfumeCard key={perfume.id} perfume={perfume} />
           ))}
         </div>
+      )}
+
+      {!cargando && !errorConexion && (
+        <Paginacion meta={meta} onPageChange={setPage} />
       )}
     </section>
   );
