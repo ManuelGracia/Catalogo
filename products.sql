@@ -1,3 +1,5 @@
+CREATE DATABASE catalogo;
+
 CREATE TABLE products (
 id SERIAL PRIMARY KEY,
 nombre VARCHAR(80) NOT NULL,
