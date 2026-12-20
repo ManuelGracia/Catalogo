@@ -12,7 +12,6 @@ export class CreatePerfumeDto {
     marca: string;
 
     @IsIn(['EDT', 'EDP', 'Parfum', 'Extrait'])
-    @MaxLength(10)
     concentracion: string;
 
     @IsNumber()
