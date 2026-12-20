@@ -5,25 +5,30 @@
 }
 
 :root {
-  --bg: #f8f5f0;
-  --surface: #ffffff;
-  --surface-soft: #f1ebe2;
-  --text: #1c1917;
-  --muted: #6b6560;
-  --border: #e6dfd5;
-  --accent: #9c7248;
-  --accent-hover: #835c36;
-  --ok-bg: #e7f3ec;
-  --ok-text: #1f6340;
-  --out-bg: #f5ebe8;
-  --out-text: #8c3f32;
+  color-scheme: dark;
+  --bg: #161618;
+  --surface: #1f1f23;
+  --surface-soft: #29292f;
+  --surface-input: #19191d;
+  --text: #f2eff0;
+  --muted: #a6a0a4;
+  --border: #312e34;
+  --border-strong: #5c303d;
+  --accent: #8f2440;
+  --accent-hover: #a62d4d;
+  --accent-soft: rgba(143, 36, 64, 0.22);
+  --accent-text: #e69bb0;
+  --ok-bg: rgba(34, 139, 86, 0.18);
+  --ok-text: #7fd8a4;
+  --out-bg: rgba(190, 56, 76, 0.2);
+  --out-text: #f2a2ae;
 }
 
 body {
   margin: 0;
   background-color: var(--bg);
   color: var(--text);
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
@@ -32,4 +37,11 @@ button,
 input,
 select {
   font: inherit;
+}
+
+code {
+  background: var(--surface-soft);
+  padding: 0.1rem 0.35rem;
+  border-radius: 5px;
+  font-size: 0.9em;
 }

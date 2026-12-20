@@ -1,9 +1,9 @@
-interface SearchBarProps {
+interface BarraBusquedaProps {
   value: string;
   onChange: (value: string) => void;
 }
 
-export function SearchBar({ value, onChange }: SearchBarProps) {
+export function BarraBusqueda({ value, onChange }: BarraBusquedaProps) {
   return (
     <div className="toolbar">
       <input

@@ -1,9 +1,9 @@
+import type { ReactNode } from 'react';
 import type { Perfume } from '../types/perfume';
 
 interface PerfumeCardProps {
   perfume: Perfume;
-  onEdit: (perfume: Perfume) => void;
-  onDelete: (perfume: Perfume) => void;
+  actions?: ReactNode;
 }
 
 function formatPrice(value: number | string): string {
@@ -13,7 +13,7 @@ function formatPrice(value: number | string): string {
   })}`;
 }
 
-export function PerfumeCard({ perfume, onEdit, onDelete }: PerfumeCardProps) {
+export function PerfumeCard({ perfume, actions }: PerfumeCardProps) {
   return (
     <article className="card">
       <div className="card-visual">
@@ -37,22 +37,7 @@ export function PerfumeCard({ perfume, onEdit, onDelete }: PerfumeCardProps) {
         <h2 className="card-title">{perfume.nombre}</h2>
         <p className="price">{formatPrice(perfume.precio)}</p>
 
-        <div className="card-actions">
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => onEdit(perfume)}
-          >
-            Editar
-          </button>
-          <button
-            type="button"
-            className="btn-danger"
-            onClick={() => onDelete(perfume)}
-          >
-            Eliminar
-          </button>
-        </div>
+        {actions && <div className="card-actions">{actions}</div>}
       </div>
     </article>
   );

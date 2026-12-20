@@ -25,6 +25,11 @@ export async function getPerfumes(): Promise<Perfume[]> {
     return handleResponse<Perfume[]>(res);
 }
 
+export async function getPerfumeById(id: number): Promise<Perfume> {
+    const res = await fetch(`${API_URL}/${id}`);
+    return handleResponse<Perfume>(res);
+}
+
 export async function createPerfume(datos: PerfumePayload): Promise<Perfume> {
     const res = await fetch(API_URL, {
         method: 'POST',

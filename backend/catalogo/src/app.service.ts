@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class AppService {
-  getHello(): string {
-    return 'Hello World!';
+  getStatus(): { nombre: string; estado: string } {
+    return {
+      nombre: 'API Catálogo de Perfumes',
+      estado: 'Activa',
+    };
   }
 }
